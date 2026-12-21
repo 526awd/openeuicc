@@ -51,6 +51,9 @@ open class DefaultEuiccChannelManager(
     protected open val uiccCards: Collection<UiccCardInfoCompat>
         get() = (0..<tm.activeModemCountCompat).map { FakeUiccCardInfoCompat(it) }
 
+    protected open fun canTryOpenPort(port: UiccPortInfoCompat): Boolean =
+        port.logicalSlotIndex != SubscriptionManager.INVALID_SIM_SLOT_INDEX
+
     private suspend inline fun tryOpenChannelWithKnownAids(
         openFn: (ByteArray, EuiccChannel.SecureElementId) -> EuiccChannel?
     ): List<EuiccChannel> {
@@ -142,8 +145,8 @@ open class DefaultEuiccChannelManager(
                 }
             }
 
-            if (port.logicalSlotIndex == SubscriptionManager.INVALID_SIM_SLOT_INDEX) {
-                // We can only open channels on ports that are actually enabled
+            if (!canTryOpenPort(port)) {
+                // We can only open channels on ports that are actually enabled and present
                 return null
             }
 

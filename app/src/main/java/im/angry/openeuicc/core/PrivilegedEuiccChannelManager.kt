@@ -1,6 +1,8 @@
 package im.angry.openeuicc.core
 
 import android.content.Context
+import android.telephony.TelephonyManager
+import android.util.Log
 import im.angry.openeuicc.di.AppContainer
 import im.angry.openeuicc.util.*
 
@@ -8,6 +10,21 @@ class PrivilegedEuiccChannelManager(appContainer: AppContainer, context: Context
     DefaultEuiccChannelManager(appContainer, context) {
     override val uiccCards: Collection<UiccCardInfoCompat>
         get() = tm.uiccCardsInfoCompat
+
+    override fun canTryOpenPort(port: UiccPortInfoCompat): Boolean {
+        if (!super.canTryOpenPort(port)) return false
+        val realPort = port as RealUiccPortInfoCompat
+        if (realPort.card.isEuicc) return true
+        val simState = tm.getSimState(realPort.logicalSlotIndex)
+        if (simState == TelephonyManager.SIM_STATE_ABSENT) {
+            Log.i(
+                TAG,
+                "Skipping absent slot ${realPort.card.physicalSlotIndex} (logical=${realPort.logicalSlotIndex}, port=${realPort.portIndex})"
+            )
+            return false
+        }
+        return true
+    }
 
     // Clean up channels left open in TelephonyManager
     // due to a (potentially) forced restart
